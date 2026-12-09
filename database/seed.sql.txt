@@ -1,0 +1,21 @@
+USE shopmini;
+
+INSERT INTO categories (name) VALUES
+  ('Thời trang Cosplay'),
+  ('Maid Cosplay'),
+  ('Wig & Tóc giả'),
+  ('Phụ Kiện');
+
+INSERT INTO products (name, price, image_url, description, stock, category_id) VALUES
+  ('Furina Costume Cosplay',           150000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhWpJ9FTaM9X4XaYxyuH_1TaXurdOVrHjKrvqiE9tCXQ&s=10', 'Trang phục cosplay nhân vật Furina thiết kế tỉ mỉ, chất vải thoáng mát.', 12, 1),
+  ('Furina Maid Costume Cosplay',      420000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQamuC3pBzGxsKc5oG3w1PEEidzkDdxO8xFvgBZ946weg&s=10', 'Phiên bản Furina phong cách hầu gái phối ren tinh tế, form chuẩn tôn dáng.', 5, 2),
+  ('Nahida Costume Cosplay',           690000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS3DEDbblV4rf6prnkfj2whkmx7pmyhs31g-swBLrKLY7aAsZzzejkVHhKz&s=10', 'Trang phục cosplay Thảo Thần Nahida kèm họa tiết thêu nổi sắc nét.', 0, 1),
+  ('Phainon Costume Cosplay',          185000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRW3RmEzu2UevvjTcDADgPALqdJgPfHzTQdBGG6npCpg&s=10', 'Bộ trang phục Phainon chất liệu cao cấp, đường may chắc chắn.', 20, 1),
+  ('Neuvillette Costume Cosplay',      550000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTj6EbxPncBEBorRUM7iqIjibH5m7mvGK0KkeEojE8B2g&s=10', 'Trang phục Thẩm Phán Tối Cao Neuvillette sang trọng, áo choàng nhiều lớp.', 8, 1),
+  ('Sparxie Costume Cosplay',          245000, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9qBThG_vFkqtE6NsNey0BcKczT1iF18tGV9Gt-J5UIg&s', 'Set trang phục và phụ kiện Sparxie nhẹ nhàng, dễ vận động.', 15, 4),
+  ('Rem Maid Costume Cosplay',         380000, 'https://placehold.co/400x300?text=Rem+Maid', 'Trang phục hầu gái Rem chất vải tuyết mưa mềm mại, kèm băng đô ren.', 10, 2),
+  ('Wig Furina Gradient Xanh Trắng',   220000, 'https://placehold.co/400x300?text=Wig+Furina', 'Tóc giả chịu nhiệt 180 độ, đã cắt tỉa sẵn phần mái chuẩn nguyên tác.', 14, 3),
+  ('Wig Nahida Buộc Lệch Kèm Kẹp Lá',  250000, 'https://placehold.co/400x300?text=Wig+Nahida', 'Sợi tóc tơ mờ tự nhiên chống rối, kèm phụ kiện kẹp lá Thảo Thần.', 7, 3),
+  ('Mũ Chóp Cao Furina Kèm Vương Miện',160000, 'https://placehold.co/400x300?text=Mu+Furina', 'Phụ kiện mũ chóp cứng giữ form tốt, đính kèm nơ và vương miện mini.', 18, 4),
+  ('Gậy Quyền Trượng Neuvillette',     490000, 'https://placehold.co/400x300?text=Quyen+Truong', 'Đạo cụ chụp ảnh chất liệu PVC nhẹ, sơn ánh kim sắc nét.', 4, 4),
+  ('Kurumi Maid Gothic Dress',         460000, 'https://placehold.co/400x300?text=Kurumi+Maid', 'Váy hầu gái phong cách Gothic phối ren đen đỏ, tùng phồng nhiều lớp.', 6, 2);
