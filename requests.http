@@ -1,76 +1,75 @@
+@api = http://localhost:4000/api
+
 ### 1. Kiểm tra trạng thái server (200)
-GET http://localhost:4000/api/health
+GET {{api}}/health
 
-### 2. Lấy tất cả sản phẩm (200)
-GET http://localhost:4000/api/products
+### 2. Lấy danh sách danh mục từ MySQL (200 - 4 danh mục)
+GET {{api}}/categories
 
-### 3. Tìm kiếm sản phẩm theo tên và danh mục (200)
-GET http://localhost:4000/api/products?keyword=furina&category=Thời trang Cosplay
+### 3. Phân trang & sắp xếp giá tăng dần (200) 
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### 4. Lấy danh sách danh mục không trùng lặp - Bài tập 2 (200)
-GET http://localhost:4000/api/categories
+### 4. Tìm kiếm không phân biệt dấu (200)
+GET {{api}}/products?keyword=furina
 
-### 5. Lấy chi tiết 1 sản phẩm theo ID (200)
-GET http://localhost:4000/api/products/2
+### 5. Lỗi query không hợp lệ (400 - danh sách errors tiếng Việt)
+GET {{api}}/products?sort=abc&page=0
 
-### 6. Thêm sản phẩm mới hợp lệ (201 Created) -> Chụp ảnh nộp bài
-POST http://localhost:4000/api/products
+### 6. Thêm sản phẩm sai dữ liệu (400 - có danh sách errors)
 Content-Type: application/json
 
 {
-  "name": "Wig Furina Gradient Xanh Trắng",
-  "price": 220000,
-  "category": "Wig & Tóc giả",
-  "stock": 14
-}
-
-### 7. Thêm sản phẩm sai dữ liệu (400 Bad Request)
-POST http://localhost:4000/api/products
-Content-Type: application/json
-
-{
-  "name": "",
-  "price": -5
-}
-
-### 8. Sửa thông tin sản phẩm hợp lệ (200 OK)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
-  "price": 135000,
-  "stock": 10
-}
-
-### 9. Sửa sản phẩm với giá âm - Bài tập 3 (400 Bad Request)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
+  "name": "A",
   "price": -1
 }
 
-### 10. Cập nhật riêng tồn kho hợp lệ - Bài tập 1 (200 OK)
-PATCH http://localhost:4000/api/products/1/stock
+### 7. Thêm sản phẩm sai khóa ngoại categoryId (400)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "stock": 25
+  "name": "Wig test",
+  "price": 150000,
+  "categoryId": 99
 }
 
-### 11. Cập nhật tồn kho với số âm - Bài tập 1 (400 Bad Request)
-PATCH http://localhost:4000/api/products/1/stock
+### 8. Đặt hàng thành công - trừ tồn kho bằng Transaction (201) 
+POST {{api}}/orders
 Content-Type: application/json
 
 {
-  "stock": -3
+  "customerName": "Lê Minh Đăng",
+  "phone": "0912345678",
+  "address": "Thuận Giao, Thuận An, Bình Dương",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 1 }
+  ]
 }
 
-### 12. Xóa sản phẩm (204 No Content) -> Chụp ảnh nộp bài
-DELETE http://localhost:4000/api/products/6
+### 9. Đặt hàng vượt quá tồn kho (409 Conflict) 
+POST {{api}}/orders
+Content-Type: application/json
 
-### 13. Kiểm tra lại sản phẩm đã xóa (404 Not Found)
-GET http://localhost:4000/api/products/6
+{
+  "customerName": "Khách Test Tồn Kho",
+  "phone": "0987654321",
+  "address": "TP. Hồ Chí Minh",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
 
-### 14. Gọi đường dẫn không tồn tại (404 Not Found)
-GET http://localhost:4000/api/xyz
+### 10. Xóa sản phẩm đã có trong đơn hàng (409 Conflict - khóa ngoại bảo vệ)
+DELETE {{api}}/products/1
+
+### 11. Bài tập về nhà 1: Lấy danh sách đơn hàng theo trạng thái pending (200)
+GET {{api}}/orders?status=pending
+
+### 12. Bài tập về nhà 2 & 3: Hủy đơn hàng #1 và cộng hoàn lại tồn kho (200)
+PATCH {{api}}/orders/3/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}

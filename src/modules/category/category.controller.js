@@ -1,10 +1,8 @@
-import { products } from "../data/products.js";
+import * as Category from "./category.model.js";
 
 /**
- * Lấy danh sách tên các danh mục duy nhất (không trùng lặp) từ danh sách sản phẩm.
- * Route: GET /api/categories
+ * Trả về toàn bộ danh sách danh mục sản phẩm từ MySQL.
  */
-export function getAllCategories(req, res) {
-	const uniqueCategories = [...new Set(products.map((p) => p.category))];
-	res.json(uniqueCategories);
+export async function getAll(req, res) {
+	res.json(await Category.findAll());
 }

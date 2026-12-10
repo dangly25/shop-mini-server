@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { getAllCategories } from "./category.controller.js";
+import * as categoryController from "./category.controller.js";
 
 /**
- * Khai báo bộ định tuyến cho nhóm tài nguyên danh mục (/api/categories).
+ * Khai báo các route cho tài nguyên danh mục (/api/categories).
  */
 const router = Router();
 
-router.get("/", getAllCategories);
+router.get("/", categoryController.getAll);
 
 export default router;
