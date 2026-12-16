@@ -67,7 +67,7 @@ DELETE {{api}}/products/1
 GET {{api}}/orders?status=pending
 
 ### 12. Bài tập về nhà 2 & 3: Hủy đơn hàng #1 và cộng hoàn lại tồn kho (200)
-PATCH {{api}}/orders/3/status
+PATCH {{api}}/orders/5/status
 Content-Type: application/json
 
 {
