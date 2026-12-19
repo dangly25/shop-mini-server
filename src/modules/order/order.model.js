@@ -1,10 +1,20 @@
 import pool from "../../config/db.js";
 import { HttpError } from "../../utils/HttpError.js";
 
+const ORDER_FIELDS = `
+	id,
+	user_id AS userId,
+	customer_name AS customerName,
+	phone,
+	address,
+	total,
+	status,
+	created_at AS createdAt
+`;
+
 /**
- * Tạo đơn hàng mới bên trong một TRANSACTION:
- * Khóa dòng sản phẩm (FOR UPDATE), kiểm tra tồn kho, tính tổng tiền từ giá gốc trong DB,
- * lưu bảng orders, order_items và trừ tồn kho. Nếu có bất kỳ lỗi nào sẽ rollback toàn bộ.
+ * Tạo đơn hàng mới trong transaction: kiểm tra tồn kho, trừ kho,
+ * lưu orders và order_items (nếu có lỗi sẽ rollback toàn bộ).
  */
 export async function create({
 	customerName,
@@ -18,47 +28,53 @@ export async function create({
 		await conn.beginTransaction();
 
 		let total = 0;
-		const lines = [];
+		const resolvedItems = [];
 
-		for (const { productId, quantity } of items) {
-			const [rows] = await conn.query(
+		for (const item of items) {
+			const [products] = await conn.query(
 				"SELECT id, name, price, stock FROM products WHERE id = ? FOR UPDATE",
-				[productId],
+				[item.productId],
 			);
-			const product = rows[0];
-
+			const product = products[0];
 			if (!product) {
 				throw new HttpError(
-					400,
-					`Sản phẩm #${productId} không tồn tại`,
+					404,
+					`Không tìm thấy sản phẩm #${item.productId}`,
 				);
 			}
-			if (product.stock < quantity) {
+			if (product.stock < item.quantity) {
 				throw new HttpError(
 					409,
-					`"${product.name}" chỉ còn ${product.stock} sản phẩm`,
+					`Sản phẩm "${product.name}" chỉ còn ${product.stock} trong kho`,
 				);
 			}
 
-			total += product.price * quantity;
-			lines.push({ ...product, quantity });
-		}
-
-		const [result] = await conn.query(
-			`INSERT INTO orders (user_id, customer_name, phone, address, total)
-       VALUES (?, ?, ?, ?, ?)`,
-			[userId, customerName, phone, address, total],
-		);
-		const orderId = result.insertId;
-
-		for (const line of lines) {
-			await conn.query(
-				"INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)",
-				[orderId, line.id, line.quantity, line.price],
-			);
 			await conn.query(
 				"UPDATE products SET stock = stock - ? WHERE id = ?",
-				[line.quantity, line.id],
+				[item.quantity, product.id],
+			);
+
+			const price = Number(product.price);
+			total += price * item.quantity;
+			resolvedItems.push({
+				productId: product.id,
+				quantity: item.quantity,
+				price,
+			});
+		}
+
+		const [orderResult] = await conn.query(
+			`INSERT INTO orders (user_id, customer_name, phone, address, total)
+			 VALUES (?, ?, ?, ?, ?)`,
+			[userId, customerName, phone, address, total],
+		);
+		const orderId = orderResult.insertId;
+
+		for (const item of resolvedItems) {
+			await conn.query(
+				`INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+				 VALUES (?, ?, ?, ?)`,
+				[orderId, item.productId, item.quantity, item.price],
 			);
 		}
 
@@ -73,22 +89,24 @@ export async function create({
 }
 
 /**
- * Lấy thông tin chi tiết một đơn hàng kèm danh sách các mặt hàng đã đặt theo ID.
+ * Lấy chi tiết đơn hàng kèm danh sách sản phẩm bên trong theo ID.
  */
 export async function findById(id) {
 	const [orders] = await pool.query(
-		`SELECT id, user_id AS userId, customer_name AS customerName, phone, address,
-            total, status, created_at AS createdAt
-     FROM orders WHERE id = ?`,
+		`SELECT ${ORDER_FIELDS} FROM orders WHERE id = ?`,
 		[id],
 	);
 	const order = orders[0];
-	if (!order) return undefined;
+	if (!order) return null;
 
 	const [items] = await pool.query(
-		`SELECT oi.product_id AS productId, p.name, oi.quantity, oi.unit_price AS unitPrice
-     FROM order_items oi JOIN products p ON p.id = oi.product_id
-     WHERE oi.order_id = ?`,
+		`SELECT oi.product_id AS productId,
+				p.name,
+				oi.quantity,
+				oi.unit_price AS unitPrice
+		 FROM order_items oi
+		 JOIN products p ON p.id = oi.product_id
+		 WHERE oi.order_id = ?`,
 		[id],
 	);
 
@@ -96,70 +114,45 @@ export async function findById(id) {
 }
 
 /**
- * Lấy danh sách đơn hàng, có thể lọc theo trạng thái status (Bài tập về nhà 1).
+ * Lấy danh sách đơn hàng của riêng một người dùng (mới nhất lên trước).
  */
-export async function findAll({ status } = {}) {
-	const whereSql = status ? "WHERE status = ?" : "";
-	const params = status ? [status] : [];
-
+export async function findByUser(userId) {
 	const [rows] = await pool.query(
-		`SELECT id, user_id AS userId, customer_name AS customerName, phone, address,
-            total, status, created_at AS createdAt
-     FROM orders ${whereSql} ORDER BY id DESC`,
-		params,
+		`SELECT id, total, status, created_at AS createdAt
+		 FROM orders
+		 WHERE user_id = ?
+		 ORDER BY id DESC`,
+		[userId],
 	);
-
 	return rows;
 }
 
 /**
- * Cập nhật trạng thái đơn hàng bên trong một TRANSACTION (Bài tập về nhà 2 & 3).
- * Nếu chuyển sang trạng thái 'cancelled', tự động cộng hoàn lại số lượng tồn kho cho từng sản phẩm.
+ * Lấy toàn bộ đơn hàng cho trang quản trị (mới nhất lên trước).
  */
-export async function updateStatus(id, newStatus) {
-	const conn = await pool.getConnection();
-	try {
-		await conn.beginTransaction();
+export async function findAll() {
+	const [rows] = await pool.query(
+		`SELECT ${ORDER_FIELDS}
+		 FROM orders
+		 ORDER BY id DESC`,
+	);
+	return rows;
+}
 
-		const [rows] = await conn.query(
-			"SELECT id, status FROM orders WHERE id = ? FOR UPDATE",
-			[id],
+/**
+ * Cập nhật trạng thái đơn hàng (khóa đơn đã ở trạng thái done hoặc cancelled).
+ */
+export async function updateStatus(id, status) {
+	const existing = await findById(id);
+	if (!existing) return null;
+
+	if (existing.status === "done" || existing.status === "cancelled") {
+		throw new HttpError(
+			409,
+			"Không thể thay đổi trạng thái đơn đã hoàn thành hoặc đã hủy",
 		);
-		const order = rows[0];
-
-		if (!order) {
-			throw new HttpError(404, "Không tìm thấy đơn hàng");
-		}
-
-		if (order.status === "cancelled" && newStatus === "cancelled") {
-			throw new HttpError(400, "Đơn hàng này đã bị hủy trước đó");
-		}
-
-		if (order.status !== "cancelled" && newStatus === "cancelled") {
-			const [items] = await conn.query(
-				"SELECT product_id AS productId, quantity FROM order_items WHERE order_id = ?",
-				[id],
-			);
-
-			for (const item of items) {
-				await conn.query(
-					"UPDATE products SET stock = stock + ? WHERE id = ?",
-					[item.quantity, item.productId],
-				);
-			}
-		}
-
-		await conn.query("UPDATE orders SET status = ? WHERE id = ?", [
-			newStatus,
-			id,
-		]);
-
-		await conn.commit();
-		return findById(id);
-	} catch (err) {
-		await conn.rollback();
-		throw err;
-	} finally {
-		conn.release();
 	}
+
+	await pool.query("UPDATE orders SET status = ? WHERE id = ?", [status, id]);
+	return findById(id);
 }

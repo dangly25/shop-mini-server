@@ -1,0 +1,46 @@
+@base = http://localhost:4000/api
+@token =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsInJvbGUiOiJjdXN0b21lciIsImlhdCI6MTc5NzcxOTkzNCwiZXhwIjoxNzk3ODA2MzM0fQ.2f9RyKAhj3A9kMBwgjmfn9ppvNYReis53MNr-KjGucM
+//tk admin: admin@shopmini.vn MatKhau123
+### 1. Đăng ký tài khoản khách hàng
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "fullName": "Nguyễn Văn An", "email": "an@example.com", "password": "MatKhau123" }
+
+
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "fullName": "Nguyễn Văn B", "email": "B@example.com", "password": "MatKhau123" }
+
+### 2. Đăng nhập (chép token trả về dán lên biến @token ở trên)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "an@example.com", "password": "MatKhau123" }
+
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@shopmini.vn", "password": "MatKhau123" }
+
+### 3. Kiểm tra thông tin tài khoản hiện tại
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### 4. Thêm sản phẩm Cosplay (token khách thường -> 403, token admin -> 201)
+POST {{base}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Tóc giả Cosplay Furina Gradient",
+  "price": 320000,
+  "stock": 12,
+  "categoryId": 1,
+  "description": "Wig chịu nhiệt kèm kẹp tóc"
+}
+
+### 5. Lấy danh sách đơn hàng của tài khoản đang đăng nhập
+GET {{base}}/orders/my
+Authorization: Bearer {{token}}

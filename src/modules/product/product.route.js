@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as productController from "./product.controller.js";
+import { requireAuth, requireRole } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import {
 	idParamSchema,
@@ -8,10 +9,12 @@ import {
 } from "./product.validator.js";
 
 /**
- * Khai báo các route cho tài nguyên sản phẩm (/api/products) kèm middleware kiểm tra dữ liệu.
+ * Khai báo các route cho tài nguyên sản phẩm (/api/products)
+ * kèm middleware xác thực, phân quyền admin (cho thao tác ghi) và kiểm tra dữ liệu.
  */
 const router = Router();
 
+// Công khai: khách chưa đăng nhập vẫn xem được sản phẩm
 router.get(
 	"/",
 	validate(productQuerySchema, "query"),
@@ -22,15 +25,27 @@ router.get(
 	validate(idParamSchema, "params"),
 	productController.getById,
 );
-router.post("/", validate(productSchema), productController.create);
+
+// Chỉ admin: thêm, sửa, xóa sản phẩm
+router.post(
+	"/",
+	requireAuth,
+	requireRole("admin"),
+	validate(productSchema),
+	productController.create,
+);
 router.put(
 	"/:id",
+	requireAuth,
+	requireRole("admin"),
 	validate(idParamSchema, "params"),
 	validate(productSchema),
 	productController.update,
 );
 router.delete(
 	"/:id",
+	requireAuth,
+	requireRole("admin"),
 	validate(idParamSchema, "params"),
 	productController.remove,
 );

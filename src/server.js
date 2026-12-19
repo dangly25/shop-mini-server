@@ -11,7 +11,18 @@ try {
 	await pool.query("SELECT 1");
 	console.log(`Đã kết nối MySQL: ${process.env.DB_NAME}`);
 } catch (err) {
-	console.error("Không kết nối được MySQL:", err.message);
+	console.error(
+		"Không kết nối được MySQL:",
+		err?.code || "",
+		err?.message || err,
+	);
+	console.error("Cấu hình DB đang đọc:", {
+		DB_HOST: process.env.DB_HOST,
+		DB_PORT: process.env.DB_PORT,
+		DB_USER: process.env.DB_USER,
+		DB_NAME: process.env.DB_NAME,
+		hasPassword: Boolean(process.env.DB_PASSWORD),
+	});
 	process.exit(1);
 }
 
