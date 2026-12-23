@@ -11,7 +11,15 @@ export const productSchema = z.object({
 		.number({ error: "Chưa chọn danh mục" })
 		.int()
 		.positive("Chưa chọn danh mục"),
-	image: z.string().trim().max(500).default(""),
+	image: z
+		.string()
+		.trim()
+		.max(500, "Đường dẫn ảnh tối đa 500 ký tự")
+		.refine(
+			(val) => !/^(javascript|data|vbscript):/i.test(val),
+			"Đường dẫn ảnh không hợp lệ",
+		)
+		.default(""),
 	description: z.string().trim().max(2000).default(""),
 });
 

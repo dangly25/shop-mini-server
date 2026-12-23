@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as productController from "./product.controller.js";
 import { requireAuth, requireRole } from "../../middlewares/auth.js";
+import { uploadSingleImage } from "../../middlewares/upload.js";
 import { validate } from "../../middlewares/validate.js";
 import {
 	idParamSchema,
@@ -10,7 +11,7 @@ import {
 
 /**
  * Khai báo các route cho tài nguyên sản phẩm (/api/products)
- * kèm middleware xác thực, phân quyền admin (cho thao tác ghi) và kiểm tra dữ liệu.
+ * kèm middleware xác thực, phân quyền admin (cho thao tác ghi/upload) và kiểm tra dữ liệu.
  */
 const router = Router();
 
@@ -20,6 +21,16 @@ router.get(
 	validate(productQuerySchema, "query"),
 	productController.getAll,
 );
+
+// Chỉ admin: upload ảnh sản phẩm (đặt trước "/:id")
+router.post(
+	"/upload",
+	requireAuth,
+	requireRole("admin"),
+	uploadSingleImage,
+	productController.uploadImage,
+);
+
 router.get(
 	"/:id",
 	validate(idParamSchema, "params"),

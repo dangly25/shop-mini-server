@@ -18,6 +18,17 @@ export async function getById(req, res) {
 }
 
 /**
+ * Nhận file ảnh đã qua middleware multer và trả về URL đầy đủ để hiển thị trên frontend.
+ */
+export async function uploadImage(req, res) {
+	if (!req.file) {
+		throw new HttpError(400, "Vui lòng chọn một file ảnh");
+	}
+	const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+	res.status(201).json({ imageUrl });
+}
+
+/**
  * Tạo mới một sản phẩm trong CSDL và trả về mã 201 Created.
  */
 export async function create(req, res) {

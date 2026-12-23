@@ -7,6 +7,7 @@ import productRoutes from "./modules/product/product.route.js";
 import categoryRoutes from "./modules/category/category.route.js";
 import orderRoutes from "./modules/order/order.route.js";
 import authRoutes from "./modules/auth/auth.route.js";
+import { UPLOAD_DIR } from "./middlewares/upload.js";
 
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 
@@ -18,7 +19,11 @@ z.config(z.locales.vi());
 
 const app = express();
 
-app.use(helmet());
+app.use(
+	helmet({
+		crossOriginResourcePolicy: { policy: "cross-origin" },
+	}),
+);
 
 app.use(
 	cors({
@@ -45,6 +50,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/uploads", express.static(UPLOAD_DIR));
 
 /**
  * Middleware xử lý lỗi.
